@@ -103,6 +103,9 @@ async function syncSubscription(subscriptionId: string) {
     price_id: item?.price.id ?? null,
     quantity: item?.quantity ?? null,
     cancel_at_period_end: subscription.cancel_at_period_end,
+    cancel_at: subscription.cancel_at
+      ? new Date(subscription.cancel_at * 1000).toISOString()
+      : null,
     current_period_end: item
       ? new Date(item.current_period_end * 1000).toISOString()
       : null,

@@ -7,7 +7,7 @@ export async function BillingSection() {
   // RLS only returns the current user's subscriptions.
   const { data: subscription } = await supabase
     .from("subscriptions")
-    .select("status, current_period_end, cancel_at_period_end")
+    .select("status, current_period_end, cancel_at_period_end, cancel_at")
     .in("status", ["active", "trialing", "past_due"])
     .order("created_at", { ascending: false })
     .limit(1)
@@ -17,15 +17,21 @@ export async function BillingSection() {
     const periodEnd = subscription.current_period_end
       ? new Date(subscription.current_period_end).toLocaleDateString()
       : null;
+    // The portal schedules cancellations with `cancel_at`; older flows use
+    // `cancel_at_period_end`.
+    const cancelsOn = subscription.cancel_at
+      ? new Date(subscription.cancel_at).toLocaleDateString()
+      : subscription.cancel_at_period_end
+        ? periodEnd
+        : null;
 
     return (
       <div className="flex flex-col gap-3 items-start">
         <p className="text-sm">
           Status: <span className="font-semibold">{subscription.status}</span>
-          {periodEnd &&
-            (subscription.cancel_at_period_end
-              ? ` · Cancels on ${periodEnd}`
-              : ` · Renews on ${periodEnd}`)}
+          {cancelsOn
+            ? ` · Cancels on ${cancelsOn}`
+            : periodEnd && ` · Renews on ${periodEnd}`}
         </p>
         <form action="/api/portal" method="POST">
           <Button type="submit" variant="outline">
