@@ -87,10 +87,19 @@ async function syncSubscription(subscriptionId: string) {
     .from("customers")
     .select("user_id")
     .eq("stripe_customer_id", customerId)
-    .single();
+    .maybeSingle();
 
   if (customerError) {
     throw customerError;
+  }
+
+  // Environments that share a Stripe account (e.g. pre and pro both in test
+  // mode) receive each other's events. Customers only exist in the database of
+  // the environment that created them, so skip the rest instead of failing,
+  // which would make Stripe retry and eventually disable the endpoint.
+  if (!customer) {
+    console.info(`[stripe] Skipping ${subscriptionId}: unknown customer ${customerId}`);
+    return;
   }
 
   const item = subscription.items.data[0];
