@@ -1,110 +1,116 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# Boilerplate: Next.js + Supabase + Stripe
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+Base para empezar proyectos con login, base de datos y suscripciones de pago ya funcionando. Parte de la plantilla [`with-supabase`](https://github.com/vercel/next.js/tree/canary/examples/with-supabase) de Next.js y se despliega en Vercel.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+Probado de principio a fin (registro, pago, portal y cancelación) en local y en producción, en octubre de 2026.
 
-## Features
+## Qué incluye
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+| Pieza | Dónde |
+|---|---|
+| Login, registro y recuperación de contraseña (Supabase Auth) | `app/auth/`, `components/*-form.tsx` |
+| Página protegida de ejemplo | `app/protected/` |
+| Pago de suscripción con Stripe Checkout | `app/api/checkout/route.ts` |
+| Portal de cliente de Stripe (gestionar y cancelar) | `app/api/portal/route.ts` |
+| Webhooks que sincronizan Stripe con Supabase | `app/api/webhooks/route.ts` |
+| Sección de facturación (estado de la suscripción) | `components/billing-section.tsx` |
+| Tablas `customers` y `subscriptions`, con RLS | `supabase/migrations/` |
 
-## Demo
+## Requisitos
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+- Node, Docker Desktop, Supabase CLI, Stripe CLI, Vercel CLI y GitHub CLI, con sesión iniciada en cada una.
+- Cuentas de Supabase, Stripe, Vercel y GitHub. En un proyecto para un cliente, **la cuenta de Stripe debe ser del cliente**.
 
-## Deploy to Vercel
+## Variables de entorno
 
-Vercel deployment will guide you through creating a Supabase account and project.
+| Variable | De dónde sale |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Local: `supabase status`. Nube: `https://<ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `supabase status` o `supabase projects api-keys` |
+| `SUPABASE_SECRET_KEY` | Igual. En la nube, con **`--reveal`**: sin esa opción sale enmascarada y Supabase la rechaza |
+| `STRIPE_SECRET_KEY` | Clave restringida (`rk_test_…`) creada en el Dashboard de Stripe (ver abajo) |
+| `STRIPE_WEBHOOK_SECRET` | Local: `stripe listen --print-secret`. Producción: el secreto del webhook al crearlo |
+| `STRIPE_PRICE_ID` | El precio recurrente del producto en Stripe (`price_…`) |
 
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
+### Permisos de la clave restringida de Stripe
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
+Developers → API keys → Create restricted key → **Custom**:
 
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
+| Recurso | Permiso |
+|---|---|
+| Customers | Write |
+| Checkout Sessions | Write |
+| Prices | Read |
+| Subscriptions | Read |
+| Customer portal | Write |
 
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
+## Proyecto nuevo a partir de este boilerplate
 
-## Clone and run locally
+### 1. Copiar el código
 
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
-
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+```bash
+gh repo create <nombre> --private --template satcheng/boilerplate --clone
+cd <nombre>
+npm install
 ```
 
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+Cambia `project_id` en `supabase/config.toml` por el nombre del proyecto.
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+### 2. Supabase en la nube
 
-5. You can now run the Next.js local development server:
-
+1. Crea el proyecto en https://supabase.com/dashboard/new (región de la UE).
+2. Enlázalo y aplica las migraciones:
    ```bash
-   npm run dev
+   supabase link --project-ref <ref>
+   supabase db push
    ```
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+### 3. Stripe
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+1. Crea el producto y su precio recurrente.
+2. Crea la clave restringida con los permisos de la tabla anterior.
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+### 4. Probar en local
 
-## Feedback and issues
+```bash
+supabase start          # Supabase en Docker; aplica las migraciones
+stripe listen --forward-to localhost:3000/api/webhooks \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed
+npm run dev
+```
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+- Crea `.env.local` con las variables locales. Nunca se sube a git.
+- Desde la CLI de Stripe 1.55, `stripe listen` **exige `--events`**.
+- Supabase local no pide confirmar el correo. El buzón de prueba está en http://127.0.0.1:54324.
+- Tarjeta de prueba: `4242 4242 4242 4242`, cualquier fecha futura y cualquier CVC.
 
-## More Supabase examples
+### 5. Desplegar en Vercel
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+1. En https://vercel.com/new, importa el repositorio, sin variables de entorno ni integraciones.
+2. Enlaza la carpeta y carga las variables de producción:
+   ```bash
+   vercel link --project <nombre>
+   printf '%s' "<valor>" | vercel env add <VARIABLE> production
+   ```
+3. Crea el webhook de Stripe hacia `https://<dominio>/api/webhooks`, con los mismos 9 eventos, y guarda su secreto en `STRIPE_WEBHOOK_SECRET`.
+4. Vuelve a desplegar: `vercel deploy --prod`. A partir de aquí, cada `git push` a `main` despliega solo.
+
+### 6. URLs de autenticación en Supabase
+
+En Authentication → URL Configuration:
+
+- **Site URL:** `https://<dominio>`
+- **Redirect URLs:** `https://<dominio>/**`
+
+Sin esto, el enlace del correo de confirmación lleva a `localhost`.
+
+### 7. Recorrido de comprobación
+
+Registro → confirmar correo → login → **Subscribe** → pagar → «Status: active» → **Manage subscription** → cancelar → «Cancels on …».
+
+## Notas
+
+- El portal de Stripe programa las cancelaciones con `cancel_at`, no con `cancel_at_period_end`. El webhook guarda los dos campos.
+- Las fechas se muestran en `es-ES` y con la hora de `Europe/Madrid` (`components/billing-section.tsx`), porque en Vercel el servidor usa inglés y UTC.
+- Las tablas propias de cada proyecto van en el esquema `public`, con su propia migración en `supabase/migrations/`.
+- Sin probar todavía: pago rechazado, fin real de una suscripción y volver a suscribirse tras cancelar.
