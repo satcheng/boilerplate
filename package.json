@@ -2,9 +2,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:all": "node scripts/dev-all.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "setup": "node scripts/setup.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",

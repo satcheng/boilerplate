@@ -4,6 +4,22 @@ Base para empezar proyectos con login, base de datos y suscripciones de pago ya 
 
 Probado de principio a fin (registro, pago, portal y cancelación) en local y en producción, en octubre de 2026.
 
+## Inicio rápido (local)
+
+```bash
+gh repo create <nombre> --private --template satcheng/boilerplate --clone
+cd <nombre>
+npm run setup      # asistente: Supabase local, precio de Stripe, clave y .env.local
+npm run dev:all    # Supabase + webhooks de Stripe + app en http://localhost:3000
+```
+
+| Comando | Qué hace |
+|---|---|
+| `npm run setup` | Comprueba las herramientas, pone el nombre del proyecto, arranca Supabase local, elige o crea el precio en Stripe, pide la clave restringida (sin mostrarla) y la valida, obtiene el secreto del webhook y escribe `.env.local`. Termina pasando TypeScript y ESLint. Se puede repetir: reutiliza lo que ya existe |
+| `npm run dev:all` | Abre Docker si hace falta, arranca Supabase, `stripe listen` con los eventos de `scripts/lib/stripe-events.mjs` y la app. Si el secreto del webhook ha cambiado, actualiza `.env.local`. Ctrl+C para Stripe y la app; Supabase sigue (`supabase stop`) |
+
+Requisitos: Docker Desktop y las CLIs de Supabase y Stripe con sesión iniciada (`stripe login`).
+
 ## Qué incluye
 
 | Pieza | Dónde |
@@ -118,14 +134,12 @@ Cambia `project_id` en `supabase/config.toml` por el nombre del proyecto.
 ### 4. Probar en local
 
 ```bash
-supabase start          # Supabase en Docker; aplica las migraciones
-stripe listen --forward-to localhost:3000/api/webhooks \
-  --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed
-npm run dev
+npm run setup
+npm run dev:all
 ```
 
-- Crea `.env.local` con las variables locales. Nunca se sube a git.
-- Desde la CLI de Stripe 1.55, `stripe listen` **exige `--events`**.
+- `.env.local` nunca se sube a git.
+- Desde la CLI de Stripe 1.55, `stripe listen` **exige `--events`**; `dev:all` ya los pasa. Si añades un evento en `modules/billing/webhooks.ts`, añádelo también a `scripts/lib/stripe-events.mjs` (el setup avisa si no coinciden).
 - Supabase local no pide confirmar el correo. El buzón de prueba está en http://127.0.0.1:54324.
 - Tarjeta de prueba: `4242 4242 4242 4242`, cualquier fecha futura y cualquier CVC.
 
@@ -139,7 +153,7 @@ npm run dev
    printf '%s' "<valor>" | vercel env add <VARIABLE> preview pre
    ```
 3. Pre está protegido con login de Vercel y Stripe no puede saltárselo. En Settings → Deployment Protection → **Protection Bypass for Automation**, genera un secreto.
-4. Crea un webhook de Stripe por entorno, con los mismos 9 eventos, y guarda cada secreto en su `STRIPE_WEBHOOK_SECRET`:
+4. Crea un webhook de Stripe por entorno, con los eventos de `scripts/lib/stripe-events.mjs`, y guarda cada secreto en su `STRIPE_WEBHOOK_SECRET`:
    - Pro: `https://<dominio>/api/webhooks`
    - Pre: `https://<proyecto>-git-pre-<equipo>.vercel.app/api/webhooks?x-vercel-protection-bypass=<secreto>`
 5. Vuelve a desplegar los dos entornos. A partir de aquí, cada `git push` a `pre` o a `main` despliega solo.
