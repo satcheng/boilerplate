@@ -21,6 +21,22 @@ Probado de principio a fin (registro, pago, portal y cancelación) en local y en
 - Node, Docker Desktop, Supabase CLI, Stripe CLI, Vercel CLI y GitHub CLI, con sesión iniciada en cada una.
 - Cuentas de Supabase, Stripe, Vercel y GitHub. En un proyecto para un cliente, **la cuenta de Stripe debe ser del cliente**.
 
+## Entornos
+
+Cada proyecto tiene dos entornos desplegados, cada uno con su propia infraestructura salvo Stripe, que puede compartirse en modo test.
+
+| Pieza | Pre | Pro |
+|---|---|---|
+| Rama de git | `pre` | `main` |
+| Vercel | Mismo proyecto, entorno **Preview** limitado a la rama `pre` | Mismo proyecto, entorno **Production** |
+| URL | `<proyecto>-git-pre-<equipo>.vercel.app` | `<proyecto>.vercel.app` o dominio propio |
+| Supabase | Proyecto `<proyecto>-pre` | Proyecto `<proyecto>` |
+| Stripe | Modo test, webhook propio | Modo test (live al cobrar de verdad), webhook propio |
+
+Flujo: se trabaja en `pre`, se prueba en su URL y, cuando funciona, se fusiona `pre` en `main`.
+
+Si los dos entornos comparten la cuenta de Stripe, cada evento llega a los dos webhooks. El webhook ignora (con respuesta 200) los eventos de clientes que no están en su base de datos, así que no se pisan.
+
 ## Variables de entorno
 
 | Variable | De dónde sale |
@@ -52,18 +68,20 @@ Developers → API keys → Create restricted key → **Custom**:
 gh repo create <nombre> --private --template satcheng/boilerplate --clone
 cd <nombre>
 npm install
+git checkout -b pre && git push -u origin pre
 ```
 
 Cambia `project_id` en `supabase/config.toml` por el nombre del proyecto.
 
-### 2. Supabase en la nube
+### 2. Supabase en la nube (una vez por entorno)
 
-1. Crea el proyecto en https://supabase.com/dashboard/new (región de la UE).
-2. Enlázalo y aplica las migraciones:
+1. Crea `<nombre>` (pro) y `<nombre>-pre` en https://supabase.com/dashboard/new, en una región de la UE. El plan gratuito solo admite dos proyectos activos.
+2. Enlaza cada uno y aplica las migraciones:
    ```bash
-   supabase link --project-ref <ref>
-   supabase db push
+   supabase link --project-ref <ref-pre> && supabase db push
+   supabase link --project-ref <ref-pro> && supabase db push
    ```
+   Para trabajar después en local, deja enlazado el de pre.
 
 ### 3. Stripe
 
@@ -87,24 +105,28 @@ npm run dev
 ### 5. Desplegar en Vercel
 
 1. En https://vercel.com/new, importa el repositorio, sin variables de entorno ni integraciones.
-2. Enlaza la carpeta y carga las variables de producción:
+2. Enlaza la carpeta y carga las 6 variables en cada entorno. Las de pre van limitadas a la rama `pre`:
    ```bash
    vercel link --project <nombre>
    printf '%s' "<valor>" | vercel env add <VARIABLE> production
+   printf '%s' "<valor>" | vercel env add <VARIABLE> preview pre
    ```
-3. Crea el webhook de Stripe hacia `https://<dominio>/api/webhooks`, con los mismos 9 eventos, y guarda su secreto en `STRIPE_WEBHOOK_SECRET`.
-4. Vuelve a desplegar: `vercel deploy --prod`. A partir de aquí, cada `git push` a `main` despliega solo.
+3. Pre está protegido con login de Vercel y Stripe no puede saltárselo. En Settings → Deployment Protection → **Protection Bypass for Automation**, genera un secreto.
+4. Crea un webhook de Stripe por entorno, con los mismos 9 eventos, y guarda cada secreto en su `STRIPE_WEBHOOK_SECRET`:
+   - Pro: `https://<dominio>/api/webhooks`
+   - Pre: `https://<proyecto>-git-pre-<equipo>.vercel.app/api/webhooks?x-vercel-protection-bypass=<secreto>`
+5. Vuelve a desplegar los dos entornos. A partir de aquí, cada `git push` a `pre` o a `main` despliega solo.
 
-### 6. URLs de autenticación en Supabase
+### 6. URLs de autenticación en Supabase (en cada proyecto)
 
 En Authentication → URL Configuration:
 
-- **Site URL:** `https://<dominio>`
-- **Redirect URLs:** `https://<dominio>/**`
+- **Site URL:** la URL de ese entorno
+- **Redirect URLs:** la misma URL seguida de `/**`
 
 Sin esto, el enlace del correo de confirmación lleva a `localhost`.
 
-### 7. Recorrido de comprobación
+### 7. Recorrido de comprobación (en pre y en pro)
 
 Registro → confirmar correo → login → **Subscribe** → pagar → «Status: active» → **Manage subscription** → cancelar → «Cancels on …».
 
