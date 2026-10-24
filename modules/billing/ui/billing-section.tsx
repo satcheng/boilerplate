@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
+import { getActiveSubscription } from "../subscriptions";
 
 // Rendered on the server, so set locale and time zone explicitly instead of
 // relying on the server's defaults (en-US, UTC on Vercel).
@@ -7,16 +7,7 @@ const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" });
 
 export async function BillingSection() {
-  const supabase = await createClient();
-
-  // RLS only returns the current user's subscriptions.
-  const { data: subscription } = await supabase
-    .from("subscriptions")
-    .select("status, current_period_end, cancel_at_period_end, cancel_at")
-    .in("status", ["active", "trialing", "past_due"])
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const subscription = await getActiveSubscription();
 
   if (subscription) {
     const periodEnd = subscription.current_period_end

@@ -8,13 +8,40 @@ Probado de principio a fin (registro, pago, portal y cancelación) en local y en
 
 | Pieza | Dónde |
 |---|---|
-| Login, registro y recuperación de contraseña (Supabase Auth) | `app/auth/`, `components/*-form.tsx` |
+| Login, registro y recuperación de contraseña (Supabase Auth) | `modules/auth/` y páginas en `app/auth/` |
 | Página protegida de ejemplo | `app/protected/` |
-| Pago de suscripción con Stripe Checkout | `app/api/checkout/route.ts` |
-| Portal de cliente de Stripe (gestionar y cancelar) | `app/api/portal/route.ts` |
-| Webhooks que sincronizan Stripe con Supabase | `app/api/webhooks/route.ts` |
-| Sección de facturación (estado de la suscripción) | `components/billing-section.tsx` |
+| Pago de suscripción con Stripe Checkout | `modules/billing/checkout.ts` |
+| Portal de cliente de Stripe (gestionar y cancelar) | `modules/billing/portal.ts` |
+| Webhooks que sincronizan Stripe con Supabase | `modules/billing/webhooks.ts` |
+| Sección de facturación (estado de la suscripción) | `modules/billing/ui/billing-section.tsx` |
 | Tablas `customers` y `subscriptions`, con RLS | `supabase/migrations/` |
+
+## Arquitectura: monolito modular
+
+Una sola app y un solo despliegue, con el código organizado por **módulos de negocio**.
+
+```
+modules/
+  auth/      index.ts (API pública), session.ts, ui/
+  billing/   index.ts (API pública), checkout.ts, portal.ts, webhooks.ts, subscriptions.ts, stripe.ts, ui/
+lib/         código compartido: clientes de Supabase, utilidades
+components/  componentes compartidos (components/ui) y de la plantilla
+app/         rutas y páginas finas que llaman a la API pública de los módulos
+```
+
+| Regla | Ejemplo |
+|---|---|
+| Fuera de un módulo, solo se importa su `index.ts` | ✅ `import { startCheckout } from "@/modules/billing"` · ❌ `from "@/modules/billing/stripe"` |
+| Un módulo puede usar la API pública de otro, nunca sus tripas | ✅ `from "@/modules/auth"` · ❌ `from "../auth/session"` |
+| Dentro de un módulo, imports relativos | `import { getStripe } from "./stripe"` |
+| `lib/` y `components/ui` no dependen de ningún módulo | Son la base común |
+| Las rutas de `app/` no tienen lógica de negocio | Leen la petición, llaman al módulo y responden |
+
+ESLint lo hace cumplir (`import/no-restricted-paths` en `eslint.config.mjs`). La regla se genera sola para cada carpeta de `modules/`, así que un módulo nuevo solo necesita su carpeta y su `index.ts`.
+
+Al importar el `index.ts` de un módulo, se cargan todas sus exportaciones, incluido el código solo de servidor. Por eso un componente de cliente (`"use client"`) no debe importar la API pública de un módulo. Si hiciera falta, se añade un segundo punto de entrada (`client.ts`) solo con lo de cliente.
+
+Las tablas siguen en el esquema `public`. Si un módulo necesita sus datos aislados (para separarlo en el futuro), se le da su propio esquema de Postgres.
 
 ## Requisitos
 
