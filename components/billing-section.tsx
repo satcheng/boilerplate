@@ -1,6 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 
+// Rendered on the server, so set locale and time zone explicitly instead of
+// relying on the server's defaults (en-US, UTC on Vercel).
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" });
+
 export async function BillingSection() {
   const supabase = await createClient();
 
@@ -15,12 +20,12 @@ export async function BillingSection() {
 
   if (subscription) {
     const periodEnd = subscription.current_period_end
-      ? new Date(subscription.current_period_end).toLocaleDateString()
+      ? formatDate(subscription.current_period_end)
       : null;
     // The portal schedules cancellations with `cancel_at`; older flows use
     // `cancel_at_period_end`.
     const cancelsOn = subscription.cancel_at
-      ? new Date(subscription.cancel_at).toLocaleDateString()
+      ? formatDate(subscription.cancel_at)
       : subscription.cancel_at_period_end
         ? periodEnd
         : null;
