@@ -70,13 +70,13 @@ Cada proyecto tiene dos entornos desplegados, cada uno con su propia infraestruc
 
 | Pieza | Pre | Pro |
 |---|---|---|
-| Rama de git | `pre` | `main` |
-| Vercel | Mismo proyecto, entorno **Preview** limitado a la rama `pre` | Mismo proyecto, entorno **Production** |
-| URL | `<proyecto>-git-pre-<equipo>.vercel.app` | `<proyecto>.vercel.app` o dominio propio |
+| Rama de git | `develop` (rama por defecto) | `main` |
+| Vercel | Mismo proyecto, entorno **Preview** limitado a la rama `develop` | Mismo proyecto, entorno **Production** |
+| URL | `<proyecto>-git-develop-<equipo>.vercel.app` | `<proyecto>.vercel.app` o dominio propio |
 | Supabase | Proyecto `<proyecto>-pre` | Proyecto `<proyecto>` |
 | Stripe | Modo test, webhook propio | Modo test (live al cobrar de verdad), webhook propio |
 
-Flujo: se trabaja en `pre`, se prueba en su URL y, cuando funciona, se fusiona `pre` en `main`.
+Flujo: una rama por issue creada desde `develop` (`feat/...`, `fix/...`), PR a `develop` (despliega pre), se prueba en su URL y, cuando funciona, se fusiona `develop` en `main` (despliega pro). Nunca se hace commit directamente en `develop` ni en `main`.
 
 Si los dos entornos comparten la cuenta de Stripe, cada evento llega a los dos webhooks. El webhook ignora (con respuesta 200) los eventos de clientes que no están en su base de datos, así que no se pisan.
 
@@ -111,7 +111,8 @@ Developers → API keys → Create restricted key → **Custom**:
 gh repo create <nombre> --private --template satcheng/boilerplate --clone
 cd <nombre>
 npm install
-git checkout -b pre && git push -u origin pre
+git checkout -b develop && git push -u origin develop
+gh repo edit --default-branch develop
 ```
 
 Cambia `project_id` en `supabase/config.toml` por el nombre del proyecto.
@@ -146,17 +147,17 @@ npm run dev:all
 ### 5. Desplegar en Vercel
 
 1. En https://vercel.com/new, importa el repositorio, sin variables de entorno ni integraciones.
-2. Enlaza la carpeta y carga las 6 variables en cada entorno. Las de pre van limitadas a la rama `pre`:
+2. Enlaza la carpeta y carga las 6 variables en cada entorno. Las de pre van limitadas a la rama `develop`:
    ```bash
    vercel link --project <nombre>
    printf '%s' "<valor>" | vercel env add <VARIABLE> production
-   printf '%s' "<valor>" | vercel env add <VARIABLE> preview pre
+   printf '%s' "<valor>" | vercel env add <VARIABLE> preview develop
    ```
 3. Pre está protegido con login de Vercel y Stripe no puede saltárselo. En Settings → Deployment Protection → **Protection Bypass for Automation**, genera un secreto.
 4. Crea un webhook de Stripe por entorno, con los eventos de `scripts/lib/stripe-events.mjs`, y guarda cada secreto en su `STRIPE_WEBHOOK_SECRET`:
    - Pro: `https://<dominio>/api/webhooks`
-   - Pre: `https://<proyecto>-git-pre-<equipo>.vercel.app/api/webhooks?x-vercel-protection-bypass=<secreto>`
-5. Vuelve a desplegar los dos entornos. A partir de aquí, cada `git push` a `pre` o a `main` despliega solo.
+   - Pre: `https://<proyecto>-git-develop-<equipo>.vercel.app/api/webhooks?x-vercel-protection-bypass=<secreto>`
+5. Vuelve a desplegar los dos entornos. A partir de aquí, cada fusión en `develop` o en `main` despliega sola.
 
 ### 6. URLs de autenticación en Supabase (en cada proyecto)
 
