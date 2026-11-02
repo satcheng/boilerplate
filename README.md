@@ -17,8 +17,11 @@ npm run dev:all    # Supabase + webhooks de Stripe + app en http://localhost:300
 |---|---|
 | `npm run setup` | Comprueba las herramientas, pone el nombre del proyecto, arranca Supabase local, elige o crea el precio en Stripe, pide la clave restringida (sin mostrarla) y la valida, obtiene el secreto del webhook y escribe `.env.local`. Termina pasando TypeScript y ESLint. Se puede repetir: reutiliza lo que ya existe |
 | `npm run dev:all` | Abre Docker si hace falta, arranca Supabase, `stripe listen` con los eventos de `scripts/lib/stripe-events.mjs` y la app. Si el secreto del webhook ha cambiado, actualiza `.env.local`. Ctrl+C para Stripe y la app; Supabase sigue (`supabase stop`) |
+| `npm run typecheck` | Genera los tipos de las rutas (`next typegen`) y pasa TypeScript |
 
 Requisitos: Docker Desktop y las CLIs de Supabase y Stripe con sesión iniciada (`stripe login`).
+
+La CI (`.github/workflows/ci.yml`) pasa lint, type-check y build en cada PR y en cada push a `develop` y `main`. No se fusiona un PR con la CI en rojo.
 
 ## Qué incluye
 
