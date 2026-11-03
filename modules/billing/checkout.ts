@@ -38,31 +38,62 @@ export async function startCheckout(
   return { url: session.url! };
 }
 
+// Postgres error code for a unique constraint violation.
+const UNIQUE_VIOLATION = "23505";
+
+/**
+ * Returns the buyer's Stripe customer, creating it on first purchase.
+ *
+ * Safe under concurrent requests (e.g. a double click on "Subscribe"):
+ * - The Stripe call uses a per-user idempotency key, so parallel requests
+ *   get the same customer instead of creating one each. The SDK retries the
+ *   409 Stripe returns while the first request is still in progress.
+ * - If another request already inserted the row, read it back instead of
+ *   failing on the primary key.
+ */
 async function getOrCreateCustomer(buyer: Buyer) {
-  const admin = createAdminClient();
-
-  const { data: existing } = await admin
-    .from("customers")
-    .select("stripe_customer_id")
-    .eq("user_id", buyer.id)
-    .maybeSingle();
-
-  if (existing) {
-    return existing.stripe_customer_id as string;
+  const existingId = await findCustomerId(buyer.id);
+  if (existingId) {
+    return existingId;
   }
 
-  const customer = await getStripe().customers.create({
-    email: buyer.email,
-    metadata: { supabase_user_id: buyer.id },
-  });
+  const customer = await getStripe().customers.create(
+    {
+      email: buyer.email,
+      metadata: { supabase_user_id: buyer.id },
+    },
+    // Stripe keeps idempotency keys for 24 hours.
+    { idempotencyKey: `customer-${buyer.id}` },
+  );
 
-  const { error } = await admin
+  const { error } = await createAdminClient()
     .from("customers")
     .insert({ user_id: buyer.id, stripe_customer_id: customer.id });
+
+  if (error?.code === UNIQUE_VIOLATION) {
+    const winnerId = await findCustomerId(buyer.id);
+    if (winnerId) {
+      return winnerId;
+    }
+  }
 
   if (error) {
     throw error;
   }
 
   return customer.id;
+}
+
+async function findCustomerId(userId: string) {
+  const { data, error } = await createAdminClient()
+    .from("customers")
+    .select("stripe_customer_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return (data?.stripe_customer_id as string | undefined) ?? null;
 }
