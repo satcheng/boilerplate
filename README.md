@@ -58,7 +58,7 @@ app/         rutas y páginas finas que llaman a la API pública de los módulos
 
 ESLint lo hace cumplir (`import/no-restricted-paths` en `eslint.config.mjs`). La regla se genera sola para cada carpeta de `modules/`, así que un módulo nuevo solo necesita su carpeta y su `index.ts`.
 
-Al importar el `index.ts` de un módulo, se cargan todas sus exportaciones, incluido el código solo de servidor. Por eso un componente de cliente (`"use client"`) no debe importar la API pública de un módulo. Si hiciera falta, se añade un segundo punto de entrada (`client.ts`) solo con lo de cliente.
+Al importar el `index.ts` de un módulo, se cargan todas sus exportaciones, incluido el código solo de servidor. Por eso un componente de cliente (`"use client"`) no debe importar la API pública de un módulo. Si hiciera falta, se añade un segundo punto de entrada (`client.ts`) solo con lo de cliente. Cada `index.ts` importa `server-only`, así que si un componente de cliente lo importa, el build falla.
 
 Las tablas siguen en el esquema `public`. Si un módulo necesita sus datos aislados (para separarlo en el futuro), se le da su propio esquema de Postgres.
 
