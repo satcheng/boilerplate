@@ -64,7 +64,7 @@ Las tablas siguen en el esquema `public`. Si un módulo necesita sus datos aisla
 
 ## Requisitos
 
-- Node, Docker Desktop, Supabase CLI, Stripe CLI, Vercel CLI y GitHub CLI, con sesión iniciada en cada una.
+- Node 24, Docker Desktop, Supabase CLI, Stripe CLI, Vercel CLI y GitHub CLI, con sesión iniciada en cada una.
 - Cuentas de Supabase, Stripe, Vercel y GitHub. En un proyecto para un cliente, **la cuenta de Stripe debe ser del cliente**.
 
 ## Entornos
